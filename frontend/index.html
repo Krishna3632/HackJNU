@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JNU AI Execution Agent</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-grid"></div>
+
+  <div class="app">
+    <header class="hero">
+      <div>
+        <h1>JNU AI Execution Agent</h1>
+        <p class="subtitle">Admin & user testing console</p>
+      </div>
+      <div class="health">
+        <span id="healthBadge" class="badge">Checking API…</span>
+      </div>
+    </header>
+
+    <section class="panel config">
+      <h2>Backend</h2>
+      <div class="row">
+        <label for="baseUrl">API Base URL</label>
+        <input id="baseUrl" type="text" value="http://localhost:8000" />
+        <button id="checkHealth" class="btn ghost">Check Health</button>
+      </div>
+      <div class="hint">
+        Endpoints are under <strong>/api/v1</strong>. Example: <code>http://localhost:8000/api/v1/health</code>
+      </div>
+    </section>
+
+    <section class="tabs">
+      <button class="tab active" data-tab="user">User</button>
+      <button class="tab" data-tab="admin">Admin</button>
+    </section>
+
+    <section id="user" class="panel tab-content active">
+      <h2>User View</h2>
+      <div class="row">
+        <label for="userId">User ID</label>
+        <input id="userId" type="number" min="1" value="1" />
+        <label for="status">Status</label>
+        <select id="status">
+          <option value="all">All</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+          <option value="overdue">Overdue</option>
+        </select>
+        <button id="loadTasks" class="btn">Load Tasks</button>
+      </div>
+      <div class="list" id="userTasks"></div>
+      <div class="hint">
+        Seeded test users: 1 (Alice Student), 2 (Bob Student), 3 (Dr. Chen Faculty), 4 (Admin Kumar), 5 (Dr. Lee Faculty)
+      </div>
+    </section>
+
+    <section id="admin" class="panel tab-content">
+      <h2>Admin View</h2>
+      <div class="row">
+        <label for="noticeFile">Upload Notice PDF</label>
+        <input id="noticeFile" type="file" accept="application/pdf" />
+        <button id="uploadNotice" class="btn">Generate Tasks</button>
+      </div>
+      <div class="result" id="noticeResult"></div>
+
+      <hr />
+
+      <h3>Lookup Tasks by User</h3>
+      <div class="row">
+        <label for="adminUserId">User ID</label>
+        <input id="adminUserId" type="number" min="1" value="1" />
+        <button id="adminLoadTasks" class="btn ghost">Load</button>
+      </div>
+      <div class="list" id="adminTasks"></div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
