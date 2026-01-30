@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  password     String?  // For credentials login
+  role         UserRole @default(STUDENT)
+  departmentId String?
+  isActive     Boolean  @default(true)
+  image        String?  // For OAuth providers
+
+  department      Department?         @relation(fields: [departmentId], references: [id])
+  tasks           Task[]              @relation("TaskOwner")
+  noticesUploaded Notice[]            @relation("NoticeUploader")
+  readReceipts    NoticeReadReceipt[]
+  accounts        Account[]
+  sessions        Session[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  id                String  @id @default(uuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Department {
+  id    String @id @default(uuid())
+  name  String @unique
+  users User[]
+  tasks Task[]
+
+  createdAt DateTime @default(now())
+}
+
+model Notice {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  pdfUrl      String
+  rawText     String?
+  status      NoticeStatus @default(UPLOADED)
+
+  uploadedById String
+  uploadedBy   User   @relation("NoticeUploader", fields: [uploadedById], references: [id])
+
+  aiExtraction AIExtraction?
+  tasks        Task[]
+  readReceipts NoticeReadReceipt[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AIExtraction {
+  id           String   @id @default(uuid())
+  noticeId     String   @unique
+  summary      Json // ≤5 bullets
+  rawActions   Json // raw model output
+  extractedAt  DateTime @default(now())
+  modelName    String
+  modelVersion String
+  confidence   Float?
+
+  notice Notice @relation(fields: [noticeId], references: [id])
+}
+
+model Task {
+  id          String  @id @default(uuid())
+  noticeId    String
+  title       String
+  description String?
+
+  ownerId      String
+  departmentId String?
+
+  deadline DateTime
+  priority TaskPriority
+  status   TaskStatus   @default(TODO)
+
+  completedAt DateTime?
+  breachedAt  DateTime?
+
+  notice     Notice      @relation(fields: [noticeId], references: [id])
+  owner      User        @relation("TaskOwner", fields: [ownerId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  reminders     Reminder[]
+  complianceLog ComplianceLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, status])
+  @@index([deadline])
+}
+
+model NoticeReadReceipt {
+  id       String     @id @default(uuid())
+  noticeId String
+  userId   String
+  status   ReadStatus @default(UNREAD)
+  readAt   DateTime?
+
+  notice Notice @relation(fields: [noticeId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([noticeId, userId])
+}
+
+model Reminder {
+  id          String         @id @default(uuid())
+  taskId      String
+  scheduledAt DateTime
+  sentAt      DateTime?
+  status      ReminderStatus @default(SCHEDULED)
+
+  task Task @relation(fields: [taskId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model ComplianceLog {
+  id     String     @id @default(uuid())
+  taskId String
+  status TaskStatus
+  note   String?
+
+  task Task @relation(fields: [taskId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  STUDENT
+  STAFF
+  DEPARTMENT_HEAD
+}
+
+enum NoticeStatus {
+  UPLOADED
+  PROCESSED
+  FAILED
+  ARCHIVED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  MISSED
+}
+
+enum TaskPriority {
+  CRITICAL
+  HIGH
+  NORMAL
+}
+
+enum ReminderStatus {
+  SCHEDULED
+  SENT
+  FAILED
+}
+
+enum ReadStatus {
+  UNREAD
+  READ
+}
